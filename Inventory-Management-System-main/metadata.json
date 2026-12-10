@@ -1,0 +1,6 @@
+{
+  "name": "Stockwise",
+  "description": "Intelligent inventory valuation and stock management platform with real-time FIFO and LIFO accounting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
