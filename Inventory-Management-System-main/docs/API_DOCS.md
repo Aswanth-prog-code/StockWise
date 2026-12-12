@@ -2,6 +2,12 @@
 
 Base URL (local Spring Boot): `http://localhost:8080/api`
 
+The backend reads `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from its runtime
+environment. `DB_URL` is a JDBC URL in the form
+`jdbc:mysql://<host>:<port>/<database>`. On startup, the backend executes
+`backend/src/main/resources/schema.sql`, which creates missing tables without
+dropping existing tables or records.
+
 ---
 
 ## 1. Health & JDBC Verification
@@ -46,6 +52,9 @@ Returns aggregated KPIs, item stock distribution, FIFO vs LIFO item valuations, 
 - `GET /api/lots?itemId=&search=` — List purchase lots ordered by `purchase_date ASC, lot_id ASC`.
 - `POST /api/lots` — Record a purchase lot (`itemId`, `purchaseDate`, `purchasedQuantity`, `unitPurchasePrice`). Automatically computes `totalPurchaseCost = purchasedQuantity * unitPurchasePrice` and initializes `remainingQuantity = purchasedQuantity`.
 
+Purchase lots are append-only transaction records; the API does not provide
+update or delete operations.
+
 ---
 
 ## 5. Stock Issue Management
@@ -55,6 +64,9 @@ Returns aggregated KPIs, item stock distribution, FIFO vs LIFO item valuations, 
   - Body: `{ "itemId": 1, "issueDate": "2026-04-05", "issueQuantity": 18, "issueMethod": "FIFO" }`
   - Uses `java.util.Queue` for `FIFO` or `java.util.Stack` for `LIFO`.
   - Prevents negative inventory and duplicate deductions.
+
+Stock issues are append-only transaction records; the API does not provide
+update or delete operations.
 
 ---
 

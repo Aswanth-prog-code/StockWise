@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, stockwiseApi } from '../api/stockwiseApi';
 import { BackendOfflineNotice } from '../components/BackendOfflineNotice';
 import type { Item, PageId, PurchaseLot } from '../types/inventory';
-import { formatDateShort, formatInr, formatQty } from '../utils/format';
+import { formatDateShort, formatInr, formatQty, getTodayLocalDate } from '../utils/format';
 
 interface PurchaseLotsPageProps {
   apiBaseUrl: string;
@@ -20,7 +20,7 @@ export function PurchaseLotsPage({ apiBaseUrl, onNavigate }: PurchaseLotsPagePro
 
   const [showForm, setShowForm] = useState(false);
   const [formItemId, setFormItemId] = useState<string>('');
-  const [purchaseDate, setPurchaseDate] = useState('2026-12-09');
+  const [purchaseDate, setPurchaseDate] = useState(getTodayLocalDate);
   const [purchasedQuantity, setPurchasedQuantity] = useState('10');
   const [unitPrice, setUnitPrice] = useState('30000');
   const [submitting, setSubmitting] = useState(false);

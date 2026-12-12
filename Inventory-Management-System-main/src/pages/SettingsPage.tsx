@@ -71,7 +71,7 @@ export function SettingsPage({ apiBaseUrl, onUpdateApiBaseUrl }: SettingsPagePro
             type="text"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="http://localhost:8080/api"
+            placeholder="https://your-backend.onrender.com/api"
             className="flex-1 px-3.5 py-2.5 rounded-lg border border-[#CBD5E1] font-mono text-sm focus:outline-none focus:border-[#1D4ED8]"
           />
           <button

@@ -112,10 +112,7 @@ public class ItemRepository {
             ps.setString(4, item.getUnit());
             ps.setInt(5, item.getReorderLevel() != null ? item.getReorderLevel() : 10);
             ps.setLong(6, itemId);
-            int affected = ps.executeUpdate();
-            if (affected == 0) {
-                return Optional.empty();
-            }
+            ps.executeUpdate();
         }
         return findById(itemId);
     }

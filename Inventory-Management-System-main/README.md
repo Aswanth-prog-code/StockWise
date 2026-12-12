@@ -1,76 +1,153 @@
-# STOCKWISE — Smart Inventory Valuation & Stock Management (FIFO & LIFO)
+# StockWise Inventory Management System
 
-A full-stack Data Structures & Database Management application built with **HTML / CSS / JavaScript**, **Java Spring Boot**, **JDBC (PreparedStatement)**, **MySQL**, and **Maven**, demonstrating real **Java `Queue` (FIFO)** and **Java `Stack` (LIFO)** algorithms.
+StockWise is a React + Vite frontend backed by a Java 17 / Spring Boot 3.4.3
+REST API, JDBC, and MySQL. Stock issues are recorded transactionally and
+allocated FIFO (Queue) or LIFO (Stack).
 
----
+## Prerequisites
 
-## Project Architecture
+- Java 17 and Maven 3.9 or newer
+- MySQL 8.0 or newer
+- Node.js 20.19+ or 22.12+ and npm (required by the installed Vite 8 release)
 
-```text
-stockwise/
-├── backend/                     # Java 17 Spring Boot + pure JDBC + MySQL Connector/J
-│   ├── pom.xml
-│   └── src/main/
-│       ├── resources/application.properties
-│       └── java/com/stockwise/
-│           ├── config/          # CORS & Global Exception Handling
-│           ├── controller/      # REST Controllers for all 10 modules
-│           ├── dto/             # Validation & Valuation DTOs
-│           ├── model/           # Domain models (Item, PurchaseLot, StockIssue, IssueDetail)
-│           ├── repository/      # Pure JDBC PreparedStatement repositories + transactions
-│           └── service/         # ValuationEngineService (Queue & Stack), Services, CSV Reports
-├── database/
-│   ├── schema.sql               # MySQL 8+ schema with PK, FK, CHECK constraints & indexes
-│   └── sample_data.sql          # Laptop 3-lot sample dataset (45 units = Rs. 16,25,000)
-├── docs/
-│   └── API_DOCS.md              # Complete REST API reference
-├── src/                         # Responsive Navy & White Enterprise Frontend
-└── .env.example                 # Environment variable template
+## Local development
+
+### 1. Create a local database
+
+The schema scripts do not drop tables or delete existing data. Create the
+development database once, then apply the schema:
+
+```powershell
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS stockwise_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p stockwise_db < database/schema.sql
 ```
 
----
+Optional: `database/sample_data.sql` seeds the Laptop demo only when the
+`items` table is empty. It is safe to rerun and never truncates or updates
+existing records. Do not use sample data as a production migration.
 
-## Local Setup & Execution Instructions
+To load the optional sample into a new, empty development database:
 
-### 1. Prerequisites
-- **Java JDK 17+**
-- **Apache Maven 3.9+**
-- **MySQL Server 8.0+**
-- **Node.js 18+** (for the Vite frontend dev server)
-
-### 2. Initialize MySQL Database
-```bash
-mysql -u root -p < database/schema.sql
-mysql -u root -p < database/sample_data.sql
+```powershell
+mysql -u root -p stockwise_db < database/sample_data.sql
 ```
 
-### 3. Configure & Run Java Spring Boot Backend
-Set your MySQL credentials as environment variables (do not hardcode passwords):
-```bash
-export DB_HOST=localhost
-export DB_PORT=3306
-export DB_NAME=stockwise_db
-export DB_USERNAME=root
-export DB_PASSWORD=your_mysql_password
-```
-Start the backend from `backend/`:
-```bash
-cd backend
+### 2. Run the backend
+
+From PowerShell:
+
+```powershell
+Set-Location backend
+$env:DB_URL = "jdbc:mysql://localhost:3306/stockwise_db"
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "your-local-MySQL-password"
+$env:ALLOWED_ORIGINS = "http://localhost:3000,http://localhost:5173"
 mvn spring-boot:run
 ```
-Verify live JDBC connectivity:
-```bash
-curl http://localhost:8080/api/health
+
+Spring Boot does not automatically load the repository's `.env` file. Set
+backend variables in the process environment (as above) or in your IDE's run
+configuration.
+
+The backend runs schema initialization on startup using
+`backend/src/main/resources/schema.sql`. It creates missing tables with
+`CREATE TABLE IF NOT EXISTS`; it does not drop tables or existing rows. The
+database named in `DB_URL` must already exist, and the database user needs
+permission to create tables and indexes.
+
+Check the API and its JDBC connection:
+
+```powershell
+Invoke-RestMethod http://localhost:8080/api/health
 ```
 
-### 4. Start the Frontend
-```bash
-npm install
+### 3. Run the frontend
+
+In a second terminal at the repository root, copy `.env.example` to `.env` if
+you want to adjust local values, then run:
+
+```powershell
+npm ci
 npm run dev
 ```
-Open `http://localhost:3000`. In **Settings**, ensure the Backend API URL points to `http://localhost:8080/api` and click **Test Connection**.
 
----
+Open `http://localhost:3000`. The frontend reads `VITE_API_BASE_URL` when Vite
+starts. Database credentials are backend-only; never add them to `VITE_*`
+variables. The local API URL fallback is enabled only during development.
 
-## Environment Note (AI Studio Sandbox)
-The AI Studio container runtime provides Node.js/Vite for the frontend but does **not** include `java`, `mvn`, or `mysql` server binaries. Accordingly, the frontend makes real HTTP requests to the configured Spring Boot JDBC API and displays an explicit offline notice when the Java backend is not running rather than simulating JDBC or MySQL in JavaScript.
+## Deploy to Railway, Render, and Vercel
+
+### 1. Prepare Railway MySQL
+
+Create or select a Railway MySQL service and database. Use the database
+hostname, port, database name, username, and password shown by Railway; do not
+assume the username is `root`.
+
+Render is outside Railway's private network. Enable Railway's public TCP
+proxy/network access and use its public proxy hostname and port, not a
+Railway-only private hostname. The backend JDBC URL has this form:
+
+```text
+jdbc:mysql://<public-tcp-host>:<public-tcp-port>/<database-name>
+```
+
+Keep the username and password in their separate environment variables; do
+not put credentials in the JDBC URL or frontend configuration.
+
+### 2. Deploy the backend to Render
+
+1. Create a Render **Web Service** from this GitHub repository.
+2. Select **Docker** as the runtime and set the service's **Root Directory**
+   to `backend` (the Dockerfile copies `pom.xml` and `src` relative to that
+   directory).
+3. Add these environment variables in Render, using the corresponding
+   Railway values:
+   - `DB_URL`: JDBC URL using the Railway public TCP proxy.
+   - `DB_USERNAME`: Railway's configured MySQL username.
+   - `DB_PASSWORD`: Railway's MySQL password.
+   - `ALLOWED_ORIGINS`: the exact Vercel production origin, for example
+     `https://your-project.vercel.app`. Add any custom domain or preview
+     origins that need browser access, comma-separated.
+4. Deploy. Render supplies `PORT`; the Docker command passes it to Spring
+   Boot. The application initializes missing tables on startup.
+
+The Railway database user must be allowed to create the StockWise tables on
+first startup. Existing records are preserved by the schema initializer.
+
+### 3. Deploy the frontend to Vercel
+
+1. Import the same GitHub repository into Vercel.
+2. Use the repository root as the project root and Vite as the framework.
+   Build command: `npm run build`. Output directory: `dist`.
+3. Set `VITE_API_BASE_URL` to the deployed Render service URL followed by
+   `/api`, for example `https://your-service.onrender.com/api`.
+4. Redeploy after changing this variable. Vite embeds it at build time.
+5. Ensure the exact Vercel site origin is included in Render's
+   `ALLOWED_ORIGINS`.
+
+The browser only receives `VITE_API_BASE_URL`; it must never receive
+`DB_PASSWORD` or any other database credential.
+
+### 4. Verify the deployment
+
+Open `https://<render-service>.onrender.com/api/health`. A healthy response
+should report `"status": "UP"` and MySQL metadata. Then open the Vercel site,
+check **Settings → API Config**, and test the connection. This repository
+cannot verify your Railway, Render, or Vercel environment values or deployment
+status.
+
+## Security and configuration notes
+
+- `.env` files are ignored by Git; `.env.example` contains local placeholders
+  only. Keep real values in Render's environment settings.
+- A database password was present in tracked source before this configuration
+  fix. Rotate that Railway password if it may have been pushed or exposed;
+  changing the current source does not remove a value from Git history.
+- The REST API currently has no authentication or authorization. CORS is a
+  browser policy, not an access-control boundary; do not expose sensitive
+  inventory data until authentication is added.
+- `DB_URL` must be a full MySQL JDBC URL. The old split `DB_HOST`, `DB_PORT`,
+  and `DB_NAME` variables are not read by Spring Boot.
+- Purchase lots and stock issues are transaction records: the API supports
+  listing and creating them, not editing or deleting them. This avoids
+  silently invalidating recorded inventory allocations.

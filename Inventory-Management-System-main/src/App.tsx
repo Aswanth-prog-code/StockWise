@@ -17,7 +17,8 @@ import { ValuationStructurePage } from './pages/ValuationStructurePage';
 import type { PageId } from './types/inventory';
 
 const DEFAULT_API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  (import.meta.env.DEV ? 'http://localhost:8080/api' : '');
 
 const PAGE_TITLES: Record<PageId, string> = {
   dashboard: 'Dashboard',

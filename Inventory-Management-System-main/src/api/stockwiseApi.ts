@@ -24,6 +24,16 @@ export class ApiError extends Error {
   }
 }
 
+function requireApiBaseUrl(baseUrl: string): string {
+  const normalized = baseUrl.trim().replace(/\/+$/, '');
+  if (!normalized) {
+    throw new ApiError(
+      'API base URL is not configured. Set VITE_API_BASE_URL or enter the backend URL in Settings.'
+    );
+  }
+  return normalized;
+}
+
 export function normalizeApiBaseUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim().replace(/\/+$/, '');
   const parsed = new URL(trimmed);
@@ -34,7 +44,7 @@ export function normalizeApiBaseUrl(rawUrl: string): string {
 }
 
 async function requestJson<T>(baseUrl: string, path: string, init?: RequestInit): Promise<T> {
-  const url = `${baseUrl}${path}`;
+  const url = `${requireApiBaseUrl(baseUrl)}${path}`;
   let response: Response;
   try {
     response = await fetch(url, {
@@ -189,7 +199,7 @@ export const stockwiseApi = {
   },
 
   async downloadReportCsv(baseUrl: string, type: string): Promise<void> {
-    const url = `${baseUrl}/reports/${encodeURIComponent(type)}/csv`;
+    const url = `${requireApiBaseUrl(baseUrl)}/reports/${encodeURIComponent(type)}/csv`;
     let res: Response;
     try {
       res = await fetch(url);

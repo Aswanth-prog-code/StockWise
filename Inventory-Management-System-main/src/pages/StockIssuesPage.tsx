@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, stockwiseApi } from '../api/stockwiseApi';
 import { BackendOfflineNotice } from '../components/BackendOfflineNotice';
 import type { Item, PageId, StockIssue, ValuationMethod } from '../types/inventory';
-import { formatDateShort, formatInr, formatQty } from '../utils/format';
+import { formatDateShort, formatInr, formatQty, getTodayLocalDate } from '../utils/format';
 
 interface StockIssuesPageProps {
   apiBaseUrl: string;
@@ -17,7 +17,7 @@ export function StockIssuesPage({ apiBaseUrl, onNavigate }: StockIssuesPageProps
   const [apiError, setApiError] = useState<string | null>(null);
 
   const [itemId, setItemId] = useState('');
-  const [issueDate, setIssueDate] = useState('2026-12-09');
+  const [issueDate, setIssueDate] = useState(getTodayLocalDate);
   const [issueQuantity, setIssueQuantity] = useState('18');
   const [issueMethod, setIssueMethod] = useState<ValuationMethod>('FIFO');
   const [submitting, setSubmitting] = useState(false);

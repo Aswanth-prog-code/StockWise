@@ -21,3 +21,9 @@ export function formatDateShort(dateStr: string | null | undefined): string {
   if (!dateStr) return '—';
   return dateStr.slice(0, 10);
 }
+
+export function getTodayLocalDate(): string {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 10);
+}
